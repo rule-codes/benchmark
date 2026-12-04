@@ -16,7 +16,7 @@ let package = Package(
         .library(name: "Benchmark Clock", targets: ["Benchmark Clock"]),
     ],
     traits: [
-        .trait(name: "Clock", description: "Benchmark Clock: benchmarks timed on a clock, over Clock and Formatter"),
+        .trait(name: "Clock", description: "Benchmark Clock: benchmarks timed on a clock, over Clock and Formatter")
     ],
     dependencies: [
         .package(

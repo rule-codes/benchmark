@@ -146,7 +146,7 @@ struct `Benchmark Execution Tests` {
         let plan = try Benchmark.Plan(warmup: 0, measurements: 1)
         let workload = Benchmark.Workload<Int, Failure>(
             setup: { 0 },
-            operation: { (_: inout Int) throws(Failure) -> Void in
+            operation: { (_: inout Int) throws(Failure) in
                 throw Failure.failed
             },
             teardown: { _ in counts.teardowns += 1 }
@@ -173,7 +173,7 @@ struct `Benchmark Execution Tests` {
                 counts.setups += 1
                 return 0
             },
-            operation: { (_: inout Int) throws(Failure) -> Void in
+            operation: { (_: inout Int) throws(Failure) in
                 throw Failure.failed
             },
             teardown: { _ in counts.teardowns += 1 }
