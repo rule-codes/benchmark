@@ -76,6 +76,7 @@ extension Benchmark {
             switch probe.start() {
             case .success(let value):
                 probeState = value
+
             case .failure(let failure):
                 do throws(WorkloadFailure) {
                     try workload.teardown(state)
@@ -99,6 +100,7 @@ extension Benchmark {
             switch probe.stop(probeState) {
             case .success(let value):
                 observation = value
+
             case .failure(let failure):
                 do throws(WorkloadFailure) {
                     try workload.teardown(state)

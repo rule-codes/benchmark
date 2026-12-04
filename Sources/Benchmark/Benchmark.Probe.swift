@@ -34,11 +34,13 @@ extension Benchmark.Probe {
                 switch self.start() {
                 case .failure(let failure):
                     return .failure(.first(failure))
+
                 case .success(let first):
                     switch other.start() {
                     case .failure(let failure):
                         self.cancel(first)
                         return .failure(.second(failure))
+
                     case .success(let second):
                         return .success((first, second))
                     }
@@ -49,10 +51,12 @@ extension Benchmark.Probe {
                 case .failure(let failure):
                     self.cancel(state.0)
                     return .failure(.second(failure))
+
                 case .success(let second):
                     switch self.stop(state.0) {
                     case .failure(let failure):
                         return .failure(.first(failure))
+
                     case .success(let first):
                         return .success((first, second))
                     }
