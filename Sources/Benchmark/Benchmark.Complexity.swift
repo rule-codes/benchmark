@@ -18,11 +18,14 @@ extension Benchmark.Complexity {
             .sorted { $0.size < $1.size }
         let logSizes = valid.map { Double.math.log2(Double(Int(clamping: $0.size))) }
         let logObservations = valid.map { Double.math.log2($0.observation) }
-        guard
-            let exponentFit = try? Sample.Regression.linear(
+        let exponentFit: Sample.Regression.Fit
+        do throws(Sample.Regression.Error) {
+            exponentFit = try Sample.Regression.linear(
                 Array(zip(logSizes, logObservations).map { (x: $0, y: $1) })
             )
-        else { return nil }
+        } catch {
+            return nil
+        }
         let observations = valid.map { $0.observation }
         var candidates = classes.map { complexity in
             Evidence.Candidate(
