@@ -37,7 +37,7 @@ extension Benchmark.Complexity {
             )
         }
         candidates.sort { $0.fit.rSquared > $1.fit.rSquared }
-        let trend = Sample.Trend.mannKendall(valid) { $0.observation }
+        let trend = Sample.Trend(valid, value: { $0.observation })
         return .init(
             exponent: .init(value: exponentFit.slope, fit: exponentFit),
             candidates: candidates,

@@ -69,7 +69,7 @@ extension Benchmark.Complexity {
 
         @Test
         func `benchmark trend interprets canonical Sample evidence`() {
-            let evidence = Sample.Trend.mannKendall([1.0, 2, 3, 4, 5], value: { $0 })
+            let evidence = Sample.Trend([1.0, 2, 3, 4, 5], value: { $0 })
             let trend = Benchmark.Trend(evidence: evidence, significance: 0)
             #expect(trend.direction == .regressing)
         }
