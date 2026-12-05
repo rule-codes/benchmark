@@ -1,6 +1,6 @@
 #if Clock
     public import Benchmark
-    public import Clock
+    import Clock
 
     extension Benchmark {
         public enum Clock {}
@@ -11,7 +11,7 @@
             _ clock: C
         ) -> Calibration
         where C.Duration == Swift::Duration, C.Instant: Sendable {
-            var observations: [Duration] = []
+            var observations: [Swift.Duration] = []
             observations.reserveCapacity(32)
             for _ in 0..<32 {
                 let start = clock.now
@@ -43,7 +43,7 @@
 
     extension Benchmark.Clock {
         public static func maximum(
-            _ duration: Duration
+            _ duration: Swift.Duration
         ) -> Benchmark.Evaluation<Observation> {
             .init { current, _ in
                 current.adjusted > duration ? .regressed : .unchanged
@@ -51,7 +51,7 @@
         }
 
         public static func regression(
-            tolerance: Duration = .zero
+            tolerance: Swift.Duration = .zero
         ) -> Benchmark.Evaluation<Observation> {
             .init { current, baseline in
                 let difference = current.adjusted - baseline.adjusted
