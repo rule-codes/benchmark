@@ -1,6 +1,6 @@
 # benchmark
 
-Use this package to measure a workload with any instrument you can start and stop, and to reason about the results without committing to a storage format or a clock. Start from `Benchmark.run(plan:workload:probe:)`, which executes a `Benchmark.Workload` under a `Benchmark.Plan` and records what a `Benchmark.Probe` observes. Use `Benchmark.Complexity.analyze(_:classes:)` for growth-rate evidence across input sizes, and `Benchmark.Evaluation`, `Benchmark.Baseline`, `Benchmark.History` and `Benchmark.Trend` to compare results over time. For wall-clock probes and calibration, use the sibling swift-benchmark-clock. To turn results into test issues, use the sibling swift-test.
+Use this package to measure a workload with any instrument you can start and stop, and to reason about the results without committing to a storage format or a clock. Start from `Benchmark.run(plan:workload:probe:)`, which executes a `Benchmark.Workload` under a `Benchmark.Plan` and records what a `Benchmark.Probe` observes. Use `Benchmark.Complexity.analyze(_:classes:)` for growth-rate evidence across input sizes, and `Benchmark.Evaluation`, `Benchmark.Baseline`, `Benchmark.History` and `Benchmark.Trend` to compare results over time. For wall-clock probes and calibration, use the sibling swift-benchmark-clock. To turn results into test issues, use the sibling test.
 
 ## Laws
 
