@@ -7,7 +7,6 @@
     import Synchronization
     import Testing
 
-    /// A clock a synchronous workload can move: `Clock.Test.advance` is async, and a workload's operation is not.
     private final class Stepping: _Concurrency.Clock, Sendable {
         private let current = Mutex(ContinuousClock.now)
 
