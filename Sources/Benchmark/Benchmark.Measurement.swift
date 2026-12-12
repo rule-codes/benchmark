@@ -13,6 +13,7 @@ extension Benchmark {
 }
 
 extension Benchmark.Measurement {
+    @inlinable
     public func map<Mapped: Sendable>(
         _ transform: (Value) -> Mapped
     ) -> Benchmark.Measurement<Mapped> {

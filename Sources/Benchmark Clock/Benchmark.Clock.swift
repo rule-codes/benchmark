@@ -17,9 +17,12 @@
                 let start = clock.now
                 observations.append(start.duration(to: clock.now))
             }
-            let positive = observations.filter { $0 > .zero }
-            let observed = positive.min()
-            let overhead = observations.sorted()[observations.count / 2]
+            var observed: Swift.Duration?
+            for observation in observations where observation > .zero {
+                observed = Swift.min(observed ?? observation, observation)
+            }
+            observations.sort()
+            let overhead = observations[observations.count / 2]
             return .init(
                 resolution: .init(declared: clock.minimumResolution, observed: observed),
                 overhead: overhead

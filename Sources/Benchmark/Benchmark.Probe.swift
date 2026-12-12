@@ -29,16 +29,17 @@ extension Benchmark.Probe {
             Benchmark.Failure<Failure, OtherFailure>
         >
     {
-        .init(
+        let zipped = Zipped(first: self, second: other)
+        return .init(
             start: {
-                switch self.start() {
+                switch zipped.first.start() {
                 case .failure(let failure):
                     return .failure(.first(failure))
 
                 case .success(let first):
-                    switch other.start() {
+                    switch zipped.second.start() {
                     case .failure(let failure):
-                        self.cancel(first)
+                        zipped.first.cancel(first)
                         return .failure(.second(failure))
 
                     case .success(let second):
@@ -47,13 +48,13 @@ extension Benchmark.Probe {
                 }
             },
             stop: { state in
-                switch other.stop(state.1) {
+                switch zipped.second.stop(state.1) {
                 case .failure(let failure):
-                    self.cancel(state.0)
+                    zipped.first.cancel(state.0)
                     return .failure(.second(failure))
 
                 case .success(let second):
-                    switch self.stop(state.0) {
+                    switch zipped.first.stop(state.0) {
                     case .failure(let failure):
                         return .failure(.first(failure))
 
@@ -63,8 +64,8 @@ extension Benchmark.Probe {
                 }
             },
             cancel: { state in
-                other.cancel(state.1)
-                self.cancel(state.0)
+                zipped.second.cancel(state.1)
+                zipped.first.cancel(state.0)
             }
         )
     }
