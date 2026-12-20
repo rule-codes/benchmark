@@ -59,8 +59,8 @@ let package = Package(
             name: "Benchmark Clock",
             dependencies: [
                 .target(name: "Benchmark"),
-                .product(name: "Clock", package: "clock"),
-                .product(name: "Formatter", package: "formatter"),
+                .product(name: "Clock", package: "clock", condition: .when(traits: ["Clock"])),
+                .product(name: "Formatter", package: "formatter", condition: .when(traits: ["Clock"])),
             ],
             path: "Sources/Benchmark Clock"
         ),
@@ -68,10 +68,10 @@ let package = Package(
             name: "Benchmark Clock Tests",
             dependencies: [
                 .target(name: "Benchmark Clock"),
-                .product(name: "Formatter", package: "formatter"),
+                .product(name: "Formatter", package: "formatter", condition: .when(traits: ["Clock"])),
                 .target(name: "Benchmark"),
-                .product(name: "Clock", package: "clock"),
-                .product(name: "Clock Concurrency", package: "clock"),
+                .product(name: "Clock", package: "clock", condition: .when(traits: ["Clock"])),
+                .product(name: "Clock Concurrency", package: "clock", condition: .when(traits: ["Clock"])),
             ],
             path: "Tests/Benchmark Clock Tests"
         ),
