@@ -8,6 +8,7 @@
     import Testing
 
     private final class Stepping: _Concurrency.Clock, Sendable {
+        // SAFETY: a Mutex, not an actor: the clock reads this from a synchronous requirement; no atomic holds a time value.
         private let current = Mutex(ContinuousClock.now)
 
         var now: ContinuousClock.Instant { current.withLock { $0 } }
