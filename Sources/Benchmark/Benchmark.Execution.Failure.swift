@@ -7,3 +7,6 @@ extension Benchmark.Execution {
         case probe(Probe)
     }
 }
+
+extension Benchmark.Execution.Failure: Swift.Equatable where Workload: Swift.Equatable, Probe: Swift.Equatable {}
+extension Benchmark.Execution.Failure: Swift.Hashable where Workload: Swift.Hashable, Probe: Swift.Hashable {}

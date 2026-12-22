@@ -13,3 +13,6 @@ extension Benchmark {
         }
     }
 }
+
+extension Benchmark.Receipt: Swift.Equatable where Observation: Swift.Equatable {}
+extension Benchmark.Receipt: Swift.Hashable where Observation: Swift.Hashable {}

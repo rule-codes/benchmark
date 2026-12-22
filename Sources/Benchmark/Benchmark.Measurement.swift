@@ -18,3 +18,6 @@ extension Benchmark.Measurement {
         .init(values.map(transform))
     }
 }
+
+extension Benchmark.Measurement: Swift.Equatable where Value: Swift.Equatable {}
+extension Benchmark.Measurement: Swift.Hashable where Value: Swift.Hashable {}

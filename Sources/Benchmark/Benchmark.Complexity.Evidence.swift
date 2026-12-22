@@ -21,3 +21,6 @@ extension Benchmark.Complexity {
         }
     }
 }
+
+extension Benchmark.Complexity.Evidence: Swift.Equatable {}
+extension Benchmark.Complexity.Evidence: Swift.Hashable {}
