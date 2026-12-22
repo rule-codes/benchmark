@@ -166,6 +166,58 @@ extension Benchmark.Execution {
         }
 
         @Test
+        func `workload failure cancels both probes of a zipped probe, the second first`() throws {
+            let trace = Trace()
+            let outer = Benchmark.Probe<Void, String, Never>(
+                start: { .success(()) },
+                stop: { _ in .success("outer") },
+                cancel: { _ in trace.events.append("outer cancel") }
+            )
+            let inner = Benchmark.Probe<Void, String, Never>(
+                start: { .success(()) },
+                stop: { _ in .success("inner") },
+                cancel: { _ in trace.events.append("inner cancel") }
+            )
+            let workload = Benchmark.Workload<Void, Failure>(
+                setup: {},
+                operation: { (_: inout Void) throws(Failure) in
+                    throw Failure.failed
+                },
+                teardown: { _ in }
+            )
+
+            #expect(throws: (any Swift::Error).self) {
+                try Benchmark.run(
+                    plan: Benchmark.Plan(warmup: 0, measurements: 1),
+                    workload: workload,
+                    probe: outer.zip(inner)
+                )
+            }
+            #expect(trace.events == ["inner cancel", "outer cancel"])
+        }
+
+        @Test
+        func `a probe made without a cancel passes a workload failure on unchanged`() throws {
+            let counts = Counts()
+            let probe = Benchmark.Probe<Int, Int, Never>(
+                start: { .success(0) },
+                stop: { .success($0) }
+            )
+            let workload = Benchmark.Workload<Int, Failure>(
+                setup: { 0 },
+                operation: { (_: inout Int) throws(Failure) in
+                    throw Failure.failed
+                },
+                teardown: { _ in counts.teardowns += 1 }
+            )
+
+            #expect(throws: Benchmark.Execution.Failure<Failure, Never>.self) {
+                try Benchmark.run(plan: Benchmark.Plan(warmup: 0, measurements: 1), workload: workload, probe: probe)
+            }
+            #expect(counts.teardowns == 1)
+        }
+
+        @Test
         func `workload failure during warmup tears down`() throws {
             let counts = Counts()
             let plan = try Benchmark.Plan(warmup: 1, measurements: 1)

@@ -109,13 +109,6 @@
             }
         }
 
-        @Test
-        func `Measurement.sample(sortedBy:) builds a batch and its storage`() {
-            Self.record("Benchmark.Measurement.sample(sortedBy:)", expected: 2) {
-                Benchmark.consume(Benchmark.Measurement<Int>([3, 1, 2]).sample(sortedBy: .ascending))
-            }
-        }
-
         static let workload = Benchmark.Workload<Int, Never>(
             setup: { 0 },
             operation: { $0 += 1 },

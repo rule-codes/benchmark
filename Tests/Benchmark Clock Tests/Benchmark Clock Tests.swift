@@ -1,8 +1,6 @@
 #if Clock
     import Benchmark
     import Benchmark_Clock
-    import Clock
-    import Clock_Concurrency
     import Formatter
     import Synchronization
     import Testing
@@ -11,9 +9,21 @@
         // SAFETY: a Mutex, not an actor: the clock reads this from a synchronous requirement; no atomic holds a time value.
         private let current = Mutex(ContinuousClock.now)
 
-        var now: ContinuousClock.Instant { current.withLock { $0 } }
+        let minimumResolution: Swift::Duration
 
-        var minimumResolution: Swift::Duration { .zero }
+        private let tick: Swift::Duration
+
+        init(minimumResolution: Swift::Duration = .zero, tick: Swift::Duration = .zero) {
+            self.minimumResolution = minimumResolution
+            self.tick = tick
+        }
+
+        var now: ContinuousClock.Instant {
+            current.withLock { instant in
+                instant = instant.advanced(by: tick)
+                return instant
+            }
+        }
 
         func advance(by duration: Swift::Duration) {
             current.withLock { $0 = $0.advanced(by: duration) }
@@ -45,14 +55,48 @@
                     #expect(observation.adjusted == .milliseconds(5))
                     #expect(observation.condition == .clean)
                 }
+
+                @Test
+                func `calibration measures the cost of reading the clock`() {
+                    let calibration = Benchmark.Clock.calibrate(Stepping(tick: .nanoseconds(7)))
+
+                    #expect(calibration.resolution.observed == .nanoseconds(7))
+                    #expect(calibration.overhead == .nanoseconds(7))
+                    #expect(calibration.floor == .nanoseconds(7))
+                }
+
+                @Test
+                func `a continuous probe given no calibration takes its own`() throws {
+                    let receipt = try Benchmark.run(
+                        plan: Benchmark.Plan(warmup: 0, measurements: 1),
+                        workload: Benchmark.Workload<Void, Never>(setup: {}, operation: { _ in }, teardown: { _ in }),
+                        probe: Benchmark.Clock.continuous()
+                    )
+                    let observation = try #require(receipt.measurement.values.first)
+
+                    #expect(observation.calibration.resolution.declared == ContinuousClock().minimumResolution)
+                }
+
+                @Test
+                func `regression compares adjusted durations within its tolerance`() {
+                    let evaluation = Benchmark.Clock.regression(tolerance: .nanoseconds(2))
+                    let observation = { (nanoseconds: Int) in
+                        Benchmark.Clock.Observation(raw: .nanoseconds(nanoseconds), calibration: .zero, condition: .clean)
+                    }
+                    let baseline = Benchmark.Baseline(name: "main", value: observation(10))
+
+                    #expect(evaluation(current: observation(13), baseline: baseline) == .regressed)
+                    #expect(evaluation(current: observation(12), baseline: baseline) == .unchanged)
+                    #expect(evaluation(current: observation(8), baseline: baseline) == .unchanged)
+                    #expect(evaluation(current: observation(7), baseline: baseline) == .improved)
+                }
             }
 
             @Suite
             struct `Edge Case` {
                 @Test
                 func `calibration floor prevents negative adjusted durations`() {
-                    let clock = Clock::Clock.Test()
-                    clock.minimumResolution = .nanoseconds(5)
+                    let clock = Stepping(minimumResolution: .nanoseconds(5))
                     let calibration = Benchmark.Clock.calibrate(clock)
                     let observation = Benchmark.Clock.Observation(
                         raw: .nanoseconds(3),

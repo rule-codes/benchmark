@@ -1,5 +1,3 @@
-public import Sample
-
 extension Benchmark {
 
     public struct Measurement<Value: Sendable>: Sendable {
@@ -18,11 +16,5 @@ extension Benchmark.Measurement {
         _ transform: (Value) -> Mapped
     ) -> Benchmark.Measurement<Mapped> {
         .init(values.map(transform))
-    }
-
-    public func sample(
-        sortedBy comparator: Order.Comparator<Value>
-    ) -> Sample.Batch<Value> {
-        .init(values, sortedBy: comparator)
     }
 }
