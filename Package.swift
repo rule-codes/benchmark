@@ -70,8 +70,6 @@ let package = Package(
                 .target(name: "Benchmark Clock"),
                 .product(name: "Formatter", package: "formatter", condition: .when(traits: ["Clock"])),
                 .target(name: "Benchmark"),
-                .product(name: "Clock", package: "clock", condition: .when(traits: ["Clock"])),
-                .product(name: "Clock Concurrency", package: "clock", condition: .when(traits: ["Clock"])),
             ],
             path: "Tests/Benchmark Clock Tests"
         ),
