@@ -118,12 +118,32 @@
         @Test
         func `run(plan:workload:probe:) keeps its iterations and observations in arrays`() throws {
             let plan = try Benchmark.Plan(warmup: 1, measurements: 2, batch: 1)
-            Self.record("Benchmark.run(plan:workload:probe:)", expected: 4) {
+            Self.record("Benchmark.run(plan:workload:probe:)", expected: 2) {
                 do {
                     Benchmark.consume(
                         try Benchmark.run(plan: plan, workload: Self.workload, probe: Self.probe)
                     )
                 } catch {}
+            }
+        }
+
+        @Test
+        func `run(plan:clock:workload:probe:) grows its arrays, whose length it cannot know`() throws {
+            let plan = try Benchmark.Plan.Bounded(measurements: .duration(.seconds(1), count: 2))
+            let clock = ContinuousClock()
+            Self.record("Benchmark.run(plan:clock:workload:probe:)", expected: 5) {
+                do {
+                    Benchmark.consume(
+                        try Benchmark.run(plan: plan, clock: clock, workload: Self.workload, probe: Self.probe)
+                    )
+                } catch {}
+            }
+        }
+
+        @Test
+        func `Bound.duration(_:count:) keeps two values`() {
+            Self.record("Benchmark.Bound.duration(_:count:)", expected: 0) {
+                Benchmark.consume(Benchmark.Bound.duration(.seconds(1)))
             }
         }
     }

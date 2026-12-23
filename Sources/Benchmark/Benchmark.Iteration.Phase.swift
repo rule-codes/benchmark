@@ -1,5 +1,6 @@
 extension Benchmark.Iteration {
     public enum Phase: String, Sendable, Hashable {
+        case sizing
         case warmup
         case measurement
     }

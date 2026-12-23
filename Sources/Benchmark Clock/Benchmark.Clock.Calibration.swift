@@ -24,5 +24,9 @@
         public func adjust(_ duration: Duration) -> Duration {
             Swift::max(.zero, duration - floor)
         }
+
+        public var batch: Benchmark.Batch {
+            .found(floor: floor * 100)
+        }
     }
 #endif
