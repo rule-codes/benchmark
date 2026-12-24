@@ -10,7 +10,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/benchmark", branch: "main")`
 - `.product(name: "Benchmark", package: "benchmark")`
-- `.product(name: "Benchmark Clock", package: "benchmark")`
+- `.product(name: "Benchmark Clock", package: "benchmark")`, which needs `traits: ["Clock"]` on the `.package` line
 
 ## Products
 
@@ -35,6 +35,10 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `Benchmark` (enum)
 - `Benchmark.Baseline` (struct)
+- `Benchmark.Batch` (enum)
+- `Benchmark.Bound` (struct)
+- `Benchmark.Bound.Limit` (enum)
+- `Benchmark.Bound.Outcome` (struct)
 - `Benchmark.Comparison` (enum)
 - `Benchmark.Complexity` (enum)
 - `Benchmark.Complexity.Class` (enum)
@@ -52,6 +56,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Benchmark.Iteration.Phase` (enum)
 - `Benchmark.Measurement` (struct)
 - `Benchmark.Plan` (struct)
+- `Benchmark.Plan.Bounded` (struct)
 - `Benchmark.Plan.Error` (enum)
 - `Benchmark.Probe` (struct)
 - `Benchmark.Receipt` (struct)
