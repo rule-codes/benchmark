@@ -75,4 +75,32 @@ struct `Benchmark.Batch Tests` {
 
         #expect(receipt.iterations.last?.batch == Benchmark.Batch.ceiling)
     }
+
+    @Test
+    func `an operation that fails while the batch is sized ends the run with its failure`() throws {
+        struct Broken: Swift.Error, Equatable {}
+        let plan = try Benchmark.Plan.Bounded(measurements: .count(1), batch: .found(floor: .nanoseconds(1)))
+
+        var failure: Benchmark.Execution.Failure<Broken, Never>?
+        do throws(Benchmark.Execution.Failure<Broken, Never>) {
+            _ = try Benchmark.run(
+                plan: plan,
+                clock: clock,
+                workload: Benchmark.Workload<Void, Broken>(
+                    setup: {},
+                    operation: { _ throws(Broken) in throw Broken() },
+                    teardown: { _ in }
+                ),
+                probe: Benchmark.Probe<Void, Void, Never>(start: { .success(()) }, stop: { _ in .success(()) })
+            )
+        } catch {
+            failure = error
+        }
+
+        guard case .workload(let broken) = failure else {
+            Issue.record("expected the operation's failure")
+            return
+        }
+        #expect(broken == Broken())
+    }
 }
