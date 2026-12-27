@@ -10,7 +10,7 @@
             public init(resolution: Resolution, overhead: Duration) {
                 self.resolution = resolution
                 self.overhead = overhead
-                self.floor = Swift::max(resolution.floor, overhead)
+                self.floor = Swift::max(.zero, resolution.floor, overhead)
             }
         }
     }
@@ -22,11 +22,12 @@
         )
 
         public func adjust(_ duration: Duration) -> Duration {
-            Swift::max(.zero, duration - floor)
+            duration > floor ? duration - floor : .zero
         }
 
         public var batch: Benchmark.Batch {
-            .found(floor: floor * 100)
+            let (attoseconds, overflow) = floor.attoseconds.multipliedReportingOverflow(by: 100)
+            return .found(floor: Duration(attoseconds: overflow ? .max : attoseconds))
         }
     }
 #endif

@@ -1,0 +1,58 @@
+[
+  {
+    "place": "Sources/Benchmark Clock/Benchmark.Clock.Calibration.swift adjust arithmetic",
+    "digest": "4832f0c5b9e0a55c-8078b49c34749c12",
+    "claim": "safe",
+    "reason": "The condition before it, `duration > floor`, holds here, and `floor` is a let that only init(resolution:overhead:) writes, as a maximum with `.zero`, so 0 <= floor < duration: the difference lies above zero and at most at `duration`.",
+    "writer": 9647
+  },
+  {
+    "place": "Sources/Benchmark Clock/Benchmark.Clock.Observation.swift excess arithmetic",
+    "digest": "74121366b08459ac-4a4853c48eaec55f",
+    "claim": "safe",
+    "reason": "`adjusted` is a let that only init(raw:calibration:condition:) writes, from Calibration.adjust(_:), which gives `.zero` or `duration - floor` under `duration > floor`. Both operands are thus zero or more, and the difference of two such durations always fits.",
+    "writer": 9647
+  },
+  {
+    "place": "Sources/Benchmark Clock/Benchmark.Clock.swift calibrate index",
+    "digest": "e5866d68282b7064-8beceb2db71e8735",
+    "claim": "safe",
+    "reason": "The loop `for _ in 0..<32` appends one duration a pass and nothing removes one, so the count is 32 and half of it is an index.",
+    "writer": 9647
+  },
+  {
+    "place": "Sources/Benchmark/Benchmark.swift consume unseen",
+    "digest": "a3d78b5b958a1069",
+    "claim": "safe",
+    "reason": "The call hands over the borrowed value, which lives for the whole call. _fixLifetime takes every value: it only keeps the optimizer from ending its life earlier, and runs no code.",
+    "writer": 9647
+  },
+  {
+    "place": "Sources/Benchmark/Clock.swift elapsed index",
+    "digest": "82f0d4dec7ce0828-cf188e35f3a4dd2b",
+    "claim": "safe",
+    "reason": "`now` is an instant this same clock gives, and `start` is an instant of its type. InstantProtocol defines duration(to:) for every two instants of a type and states no precondition.",
+    "writer": 9647
+  },
+  {
+    "place": "Sources/Benchmark/Benchmark.swift Benchmark.run unrun",
+    "digest": "8281d57f1147d33c",
+    "claim": "unreachable",
+    "reason": "The run of a Plan passes this closure. Benchmark.Plan.Bounded.init(_:) makes both bounds with `.count` and the batch `.fixed`, so Bound.fill has no duration to compare with and Batch.size returns before it measures: neither asks how much time has passed. The shared private run needs the closure for a plan with a duration.",
+    "writer": 9647
+  },
+  {
+    "place": "Sources/Benchmark/Benchmark.swift Benchmark.consume call",
+    "digest": "9dff261aa4c1edf1",
+    "claim": "unnoticeable",
+    "reason": "_fixLifetime runs no code and changes no value. Without it consume(_:) gives the same result for every input; only the optimizer may drop the work that made the value, which changes speed alone.",
+    "writer": 9647
+  },
+  {
+    "place": "Sources/Benchmark/Benchmark.swift Benchmark.run comparison",
+    "digest": "a83abe3b4d19b539",
+    "claim": "unnoticeable",
+    "reason": "The condition only decides whether room is reserved in the two arrays before the run. Which iterations and observations they hold, and their order, are the same; only the number of allocations and the speed change.",
+    "writer": 9647
+  }
+]

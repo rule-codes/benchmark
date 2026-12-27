@@ -1,5 +1,6 @@
 import Benchmark
 import Cardinal
+import Synchronization
 import Testing
 
 extension Benchmark.Execution {
@@ -9,15 +10,11 @@ extension Benchmark.Execution {
         @Suite struct `Edge Case` {}
         @Suite struct Integration {}
 
-        final class Counts: @unchecked Sendable {
-            var setups = 0
-            var operations = 0
-            var teardowns = 0
-            var cancellations = 0
-        }
-
-        final class Trace: @unchecked Sendable {
-            var events: [String] = []
+        final class Counts: Sendable {
+            let setups = Atomic(0)
+            let operations = Atomic(0)
+            let teardowns = Atomic(0)
+            let cancellations = Atomic(0)
         }
 
         enum Failure: Swift::Error {
@@ -34,28 +31,28 @@ extension Benchmark.Execution {
             )
             let workload = Benchmark.Workload<Int, Never>(
                 setup: {
-                    counts.setups += 1
+                    counts.setups.add(1, ordering: .relaxed)
                     return 0
                 },
                 operation: { state in
-                    counts.operations += 1
+                    counts.operations.add(1, ordering: .relaxed)
                     state += 1
                 },
                 teardown: { state in
-                    counts.teardowns += 1
+                    counts.teardowns.add(1, ordering: .relaxed)
                     #expect(state == 3)
                 }
             )
             let probe = Benchmark.Probe<Int, Int, Never>(
-                start: { .success(counts.operations) },
-                stop: { start in .success(counts.operations - start) }
+                start: { .success(counts.operations.load(ordering: .relaxed)) },
+                stop: { start in .success(counts.operations.load(ordering: .relaxed) - start) }
             )
 
             let execution = try Benchmark.run(plan: plan, workload: workload, probe: probe)
 
-            #expect(counts.setups == 3)
-            #expect(counts.operations == 9)
-            #expect(counts.teardowns == 3)
+            #expect(counts.setups.load(ordering: .relaxed) == 3)
+            #expect(counts.operations.load(ordering: .relaxed) == 9)
+            #expect(counts.teardowns.load(ordering: .relaxed) == 3)
             #expect(execution.measurement.values == [3, 3])
             #expect(execution.iterations.map(\.phase) == [.warmup, .measurement, .measurement])
             #expect(plan.work == 6)
@@ -69,16 +66,16 @@ extension Benchmark.Execution {
                 setup: { 0 },
                 operation: {
                     $0 += 1
-                    counts.operations += 1
+                    counts.operations.add(1, ordering: .relaxed)
                 },
                 teardown: { _ in }
             )
             let first = Benchmark.Probe<Int, Int, Never>(
-                start: { .success(counts.operations) },
-                stop: { .success(counts.operations - $0) }
+                start: { .success(counts.operations.load(ordering: .relaxed)) },
+                stop: { .success(counts.operations.load(ordering: .relaxed) - $0) }
             )
             let second = Benchmark.Probe<Int, String, Never>(
-                start: { .success(counts.operations) },
+                start: { .success(counts.operations.load(ordering: .relaxed)) },
                 stop: { _ in .success("observed") }
             )
 
@@ -88,7 +85,7 @@ extension Benchmark.Execution {
                 probe: first.zip(second)
             )
 
-            #expect(counts.operations == 1)
+            #expect(counts.operations.load(ordering: .relaxed) == 1)
             #expect(execution.measurement.values.first?.0 == 1)
             #expect(execution.measurement.values.first?.1 == "observed")
         }
@@ -98,29 +95,29 @@ extension Benchmark.Execution {
             let trace = Trace()
             let outer = Benchmark.Probe<Void, String, Never>(
                 start: {
-                    trace.events.append("outer start")
+                    trace.append("outer start")
                     return .success(())
                 },
                 stop: { _ in
-                    trace.events.append("outer stop")
+                    trace.append("outer stop")
                     return .success("outer")
                 },
-                cancel: { _ in trace.events.append("outer cancel") }
+                cancel: { _ in trace.append("outer cancel") }
             )
             let inner = Benchmark.Probe<Void, String, Never>(
                 start: {
-                    trace.events.append("inner start")
+                    trace.append("inner start")
                     return .success(())
                 },
                 stop: { _ in
-                    trace.events.append("inner stop")
+                    trace.append("inner stop")
                     return .success("inner")
                 },
-                cancel: { _ in trace.events.append("inner cancel") }
+                cancel: { _ in trace.append("inner cancel") }
             )
             let workload = Benchmark.Workload<Void, Never>(
                 setup: {},
-                operation: { _ in trace.events.append("workload") },
+                operation: { _ in trace.append("workload") },
                 teardown: { _ in }
             )
 
@@ -150,19 +147,19 @@ extension Benchmark.Execution {
                 operation: { (_: inout Int) throws(Failure) in
                     throw Failure.failed
                 },
-                teardown: { _ in counts.teardowns += 1 }
+                teardown: { _ in counts.teardowns.add(1, ordering: .relaxed) }
             )
             let probe = Benchmark.Probe<Int, Int, Never>(
                 start: { .success(0) },
                 stop: { .success($0) },
-                cancel: { _ in counts.cancellations += 1 }
+                cancel: { _ in counts.cancellations.add(1, ordering: .relaxed) }
             )
 
             #expect(throws: Benchmark.Execution.Failure<Failure, Never>.self) {
                 try Benchmark.run(plan: plan, workload: workload, probe: probe)
             }
-            #expect(counts.cancellations == 1)
-            #expect(counts.teardowns == 1)
+            #expect(counts.cancellations.load(ordering: .relaxed) == 1)
+            #expect(counts.teardowns.load(ordering: .relaxed) == 1)
         }
 
         @Test
@@ -171,12 +168,12 @@ extension Benchmark.Execution {
             let outer = Benchmark.Probe<Void, String, Never>(
                 start: { .success(()) },
                 stop: { _ in .success("outer") },
-                cancel: { _ in trace.events.append("outer cancel") }
+                cancel: { _ in trace.append("outer cancel") }
             )
             let inner = Benchmark.Probe<Void, String, Never>(
                 start: { .success(()) },
                 stop: { _ in .success("inner") },
-                cancel: { _ in trace.events.append("inner cancel") }
+                cancel: { _ in trace.append("inner cancel") }
             )
             let workload = Benchmark.Workload<Void, Failure>(
                 setup: {},
@@ -208,13 +205,13 @@ extension Benchmark.Execution {
                 operation: { (_: inout Int) throws(Failure) in
                     throw Failure.failed
                 },
-                teardown: { _ in counts.teardowns += 1 }
+                teardown: { _ in counts.teardowns.add(1, ordering: .relaxed) }
             )
 
             #expect(throws: Benchmark.Execution.Failure<Failure, Never>.self) {
                 try Benchmark.run(plan: Benchmark.Plan(warmup: 0, measurements: 1), workload: workload, probe: probe)
             }
-            #expect(counts.teardowns == 1)
+            #expect(counts.teardowns.load(ordering: .relaxed) == 1)
         }
 
         @Test
@@ -223,26 +220,26 @@ extension Benchmark.Execution {
             let plan = try Benchmark.Plan(warmup: 1, measurements: 1)
             let workload = Benchmark.Workload<Int, Failure>(
                 setup: {
-                    counts.setups += 1
+                    counts.setups.add(1, ordering: .relaxed)
                     return 0
                 },
                 operation: { (_: inout Int) throws(Failure) in
                     throw Failure.failed
                 },
-                teardown: { _ in counts.teardowns += 1 }
+                teardown: { _ in counts.teardowns.add(1, ordering: .relaxed) }
             )
             let probe = Benchmark.Probe<Int, Int, Never>(
                 start: { .success(0) },
                 stop: { .success($0) },
-                cancel: { _ in counts.cancellations += 1 }
+                cancel: { _ in counts.cancellations.add(1, ordering: .relaxed) }
             )
 
             #expect(throws: Benchmark.Execution.Failure<Failure, Never>.self) {
                 try Benchmark.run(plan: plan, workload: workload, probe: probe)
             }
-            #expect(counts.setups == 1)
-            #expect(counts.teardowns == 1)
-            #expect(counts.cancellations == 0)
+            #expect(counts.setups.load(ordering: .relaxed) == 1)
+            #expect(counts.teardowns.load(ordering: .relaxed) == 1)
+            #expect(counts.cancellations.load(ordering: .relaxed) == 0)
         }
     }
 }

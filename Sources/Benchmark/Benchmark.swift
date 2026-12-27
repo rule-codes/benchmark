@@ -24,7 +24,7 @@ extension Benchmark {
         workload: Benchmark.Workload<WorkloadState, WorkloadFailure>,
         probe: Benchmark.Probe<ProbeState, Observation, ProbeFailure>
     ) throws(Benchmark.Execution.Failure<WorkloadFailure, ProbeFailure>) -> Benchmark.Receipt<Observation> {
-        try run(plan: .init(plan), elapsed: { .zero }, workload: workload, probe: probe)
+        try run(plan: .init(plan), now: {}, elapsed: { _ in .zero }, workload: workload, probe: probe)
     }
 
     public static func run<
@@ -41,10 +41,10 @@ extension Benchmark {
         probe: Benchmark.Probe<ProbeState, Observation, ProbeFailure>
     ) throws(Benchmark.Execution.Failure<WorkloadFailure, ProbeFailure>) -> Benchmark.Receipt<Observation>
     where Clock.Duration == Swift::Duration {
-        let origin = clock.now
-        return try run(
+        try run(
             plan: plan,
-            elapsed: { origin.duration(to: clock.now) },
+            now: { clock.now },
+            elapsed: { clock.elapsed(since: $0) },
             workload: workload,
             probe: probe
         )
@@ -54,6 +54,7 @@ extension Benchmark {
 extension Benchmark {
 
     private static func run<
+        Instant: Sendable,
         WorkloadState: Sendable,
         WorkloadFailure: Swift::Error,
         ProbeState: Sendable,
@@ -61,7 +62,8 @@ extension Benchmark {
         ProbeFailure: Swift::Error
     >(
         plan: Benchmark.Plan.Bounded,
-        elapsed: () -> Duration,
+        now: () -> Instant,
+        elapsed: (Instant) -> Duration,
         workload: Benchmark.Workload<WorkloadState, WorkloadFailure>,
         probe: Benchmark.Probe<ProbeState, Observation, ProbeFailure>
     ) throws(Benchmark.Execution.Failure<WorkloadFailure, ProbeFailure>) -> Benchmark.Receipt<Observation> {
@@ -69,9 +71,9 @@ extension Benchmark {
         var iterations: [Benchmark.Iteration] = []
         var observations: [Observation] = []
         if plan.measurements.duration == nil, plan.warmup.duration == nil {
-            let measurements = Int(clamping: plan.measurements.count)
-            iterations.reserveCapacity(Int(clamping: plan.warmup.count) + measurements)
-            observations.reserveCapacity(measurements)
+            let measurements = plan.measurements.count
+            iterations.reserve(minimum: Swift.min(plan.warmup.count.add.saturating(measurements), Benchmark.Bound.ceiling))
+            observations.reserve(minimum: Swift.min(measurements, Benchmark.Bound.ceiling))
         }
 
         var sized: Cardinal = 0
@@ -81,13 +83,13 @@ extension Benchmark {
             return try step(
                 batch: size,
                 workload: workload,
-                start: { () -> Result<Duration, ProbeFailure> in .success(elapsed()) },
-                stop: { start in .success(elapsed() - start) },
+                start: { () -> Result<Instant, ProbeFailure> in .success(now()) },
+                stop: { start in .success(elapsed(start)) },
                 cancel: { _ in }
             )
         }
 
-        let warmed = try plan.warmup.fill(least: 0, elapsed: elapsed) { index throws(Failure) in
+        let warmed = try plan.warmup.fill(least: 0, now: now, elapsed: elapsed) { index throws(Failure) in
             iterations.append(.init(phase: .warmup, index: index, batch: batch))
             try step(
                 batch: batch,
@@ -98,7 +100,7 @@ extension Benchmark {
             )
         }
 
-        let measured = try plan.measurements.fill(least: 1, elapsed: elapsed) { index throws(Failure) in
+        let measured = try plan.measurements.fill(least: 1, now: now, elapsed: elapsed) { index throws(Failure) in
             iterations.append(.init(phase: .measurement, index: index, batch: batch))
             observations.append(
                 try step(
@@ -132,7 +134,6 @@ extension Benchmark {
         stop: (consuming ProbeState) -> Result<Observation, ProbeFailure>,
         cancel: (consuming ProbeState) -> Void
     ) throws(Benchmark.Execution.Failure<WorkloadFailure, ProbeFailure>) -> Observation {
-        let operations = Int(clamping: batch)
         var state: WorkloadState
         do throws(WorkloadFailure) { state = try workload.setup() } catch {
             throw .workload(error)
@@ -153,7 +154,7 @@ extension Benchmark {
         }
 
         do throws(WorkloadFailure) {
-            for _ in 0..<operations { try workload.operation(&state) }
+            for _ in 0..<UInt(batch) { try workload.operation(&state) }
         } catch {
             cancel(probeState)
             do throws(WorkloadFailure) {

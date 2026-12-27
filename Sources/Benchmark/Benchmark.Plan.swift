@@ -15,19 +15,16 @@ extension Benchmark {
         ) throws(Error) {
             guard measurements > 0 else { throw .emptyMeasurement }
             guard batch > 0 else { throw .emptyBatch }
-            let warmupCount = Int(clamping: warmup)
-            let measurementCount = Int(clamping: measurements)
-            let batchCount = Int(clamping: batch)
-            guard Cardinal(UInt(warmupCount)) == warmup,
-                Cardinal(UInt(measurementCount)) == measurements,
-                Cardinal(UInt(batchCount)) == batch
+            guard Int(exactly: warmup) != nil,
+                let measurementCount = Int(exactly: measurements),
+                let batchCount = Int(exactly: batch)
             else { throw .overflow }
             let (work, overflow) = measurementCount.multipliedReportingOverflow(by: batchCount)
             guard !overflow else { throw .overflow }
             self.warmup = warmup
             self.measurements = measurements
             self.batch = batch
-            self.work = Cardinal(UInt(work))
+            self.work = Cardinal(work.magnitude)
         }
     }
 }

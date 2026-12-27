@@ -20,6 +20,21 @@ extension Benchmark {
             #expect(throws: Benchmark.Plan.Error.overflow) {
                 try Benchmark.Plan(measurements: Cardinal(UInt(Int.max)), batch: 2)
             }
+            #expect(throws: Benchmark.Plan.Error.overflow) {
+                try Benchmark.Plan(warmup: .max)
+            }
+            #expect(throws: Benchmark.Plan.Error.overflow) {
+                try Benchmark.Plan(measurements: .max, batch: 1)
+            }
+            #expect(throws: Benchmark.Plan.Error.overflow) {
+                try Benchmark.Plan(measurements: 1, batch: .max)
+            }
+        }
+
+        @Test
+        func `the largest plan holds as much work as an Int`() throws {
+            let largest = Cardinal(UInt(Int.max))
+            #expect(try Benchmark.Plan(warmup: largest, measurements: largest, batch: 1).work == largest)
         }
 
         @Test

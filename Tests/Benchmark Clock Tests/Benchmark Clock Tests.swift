@@ -7,26 +7,28 @@
 
     private final class Stepping: _Concurrency.Clock, Sendable {
         // SAFETY: a Mutex, not an actor: the clock reads this from a synchronous requirement; no atomic holds a time value.
-        private let current = Mutex(ContinuousClock.now)
+        private let current: Mutex<(instant: ContinuousClock.Instant, tick: Swift::Duration)>
 
         let minimumResolution: Swift::Duration
 
-        private let tick: Swift::Duration
+        private let drift: Swift::Duration
 
-        init(minimumResolution: Swift::Duration = .zero, tick: Swift::Duration = .zero) {
+        init(minimumResolution: Swift::Duration = .zero, tick: Swift::Duration = .zero, drift: Swift::Duration = .zero) {
+            self.current = Mutex((ContinuousClock.now, tick))
             self.minimumResolution = minimumResolution
-            self.tick = tick
+            self.drift = drift
         }
 
         var now: ContinuousClock.Instant {
-            current.withLock { instant in
-                instant = instant.advanced(by: tick)
-                return instant
+            current.withLock { state in
+                state.instant = state.instant.advanced(by: state.tick)
+                state.tick += drift
+                return state.instant
             }
         }
 
         func advance(by duration: Swift::Duration) {
-            current.withLock { $0 = $0.advanced(by: duration) }
+            current.withLock { $0.instant = $0.instant.advanced(by: duration) }
         }
 
         func sleep(until deadline: ContinuousClock.Instant, tolerance: Swift::Duration?) async {}
@@ -66,6 +68,16 @@
                 }
 
                 @Test
+                func `calibration takes the shortest reading as the resolution and the middle one as the cost`() {
+                    let calibration = Benchmark.Clock.calibrate(
+                        Stepping(tick: .nanoseconds(64), drift: .nanoseconds(-1))
+                    )
+
+                    #expect(calibration.resolution.observed == .nanoseconds(1))
+                    #expect(calibration.overhead == .nanoseconds(33))
+                }
+
+                @Test
                 func `a continuous probe given no calibration takes its own`() throws {
                     let receipt = try Benchmark.run(
                         plan: Benchmark.Plan(warmup: 0, measurements: 1),
@@ -94,6 +106,35 @@
 
             @Suite
             struct `Edge Case` {
+                static func observation(_ duration: Swift::Duration) -> Benchmark.Clock.Observation {
+                    .init(raw: duration, calibration: .zero, condition: .clean)
+                }
+
+                @Test
+                func `a duration at its maximum is unchanged and one above it regressed`() {
+                    let evaluation = Benchmark.Clock.maximum(.nanoseconds(10))
+                    let baseline = Benchmark.Baseline(name: "limit", value: Self.observation(.zero))
+
+                    #expect(evaluation(current: Self.observation(.nanoseconds(10)), baseline: baseline) == .unchanged)
+                    #expect(evaluation(current: Self.observation(.nanoseconds(11)), baseline: baseline) == .regressed)
+                }
+
+                @Test
+                func `regression compares the longest durations with the widest tolerances`() {
+                    let longest = Swift::Duration(attoseconds: .max)
+                    let baseline = Benchmark.Baseline(name: "main", value: Self.observation(longest))
+                    let none = Self.observation(Swift::Duration(attoseconds: .min))
+
+                    #expect(Benchmark.Clock.regression()(current: none, baseline: baseline) == .improved)
+                    #expect(Benchmark.Clock.regression(tolerance: longest)(current: none, baseline: baseline) == .unchanged)
+                    #expect(
+                        Benchmark.Clock.regression(tolerance: Swift::Duration(attoseconds: .min))(
+                            current: none,
+                            baseline: baseline
+                        ) == .regressed
+                    )
+                }
+
                 @Test
                 func `calibration floor prevents negative adjusted durations`() {
                     let clock = Stepping(minimumResolution: .nanoseconds(5))

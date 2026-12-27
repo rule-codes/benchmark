@@ -23,6 +23,10 @@
     }
 
     extension Benchmark.Clock.Observation {
+        func excess(over other: Self) -> Duration {
+            adjusted - other.adjusted
+        }
+
         public func formatted(
             _ format: Formatter::Formatter.Duration<Formatter::Formatter.Number>
         ) -> String {

@@ -14,14 +14,10 @@
             var observations: [Swift.Duration] = []
             observations.reserveCapacity(32)
             for _ in 0..<32 {
-                let start = clock.now
-                observations.append(start.duration(to: clock.now))
-            }
-            var observed: Swift.Duration?
-            for observation in observations where observation > .zero {
-                observed = Swift.min(observed ?? observation, observation)
+                observations.append(clock.elapsed(since: clock.now))
             }
             observations.sort()
+            let observed = observations.first { $0 > .zero }
             let overhead = observations[observations.count / 2]
             return .init(
                 resolution: .init(declared: clock.minimumResolution, observed: observed),
@@ -57,10 +53,9 @@
             tolerance: Swift.Duration = .zero
         ) -> Benchmark.Evaluation<Observation> {
             .init { current, baseline in
-                let difference = current.adjusted - baseline.adjusted
-                return if difference > tolerance {
+                if current.excess(over: baseline) > tolerance {
                     .regressed
-                } else if difference < .zero - tolerance {
+                } else if baseline.excess(over: current) > tolerance {
                     .improved
                 } else {
                     .unchanged
@@ -81,7 +76,7 @@
                 stop: { start in
                     .success(
                         Observation(
-                            raw: start.duration(to: clock.now),
+                            raw: clock.elapsed(since: start),
                             calibration: calibration,
                             condition: condition
                         )
