@@ -77,7 +77,7 @@ extension Benchmark {
         var sized: Cardinal = 0
         let batch = try plan.batch.size(within: plan.measurements.duration) { size throws(Failure) in
             iterations.append(.init(phase: .sizing, index: sized, batch: size))
-            sized += 1
+            sized = sized.add.saturating(1)
             return try step(
                 batch: size,
                 workload: workload,

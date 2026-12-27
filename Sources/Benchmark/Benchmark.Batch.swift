@@ -23,7 +23,7 @@ extension Benchmark.Batch {
             var size: Cardinal = 1
             while size < Self.ceiling {
                 if try meets(floor, within: budget, { () throws(Failure) in try measure(size) }) { break }
-                size += size
+                size = size.add.saturating(size)
             }
             return size
         }

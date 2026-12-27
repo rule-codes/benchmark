@@ -39,7 +39,7 @@ extension Benchmark.Bound {
                 return .init(count: filled, reached: .duration)
             }
             try body(filled)
-            filled += 1
+            filled = filled.add.saturating(1)
         }
     }
 }
