@@ -4,7 +4,7 @@ Use this package to measure a workload with any instrument you can start and sto
 
 Class: atom.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
@@ -15,10 +15,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 Module `Benchmark` here has the same name as the one of google/swift-benchmark; to use both, write:
 
 `.product(name: "Benchmark", package: "swift-benchmark", moduleAliases: ["Benchmark": "GoogleBenchmark"])`
-
-Module `Either` here has the same name as the one of pointfreeco/swift-prelude; to use both, write:
-
-`.product(name: "Either", package: "swift-prelude", moduleAliases: ["Either": "PointFreeEither"])`
 
 Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
 
