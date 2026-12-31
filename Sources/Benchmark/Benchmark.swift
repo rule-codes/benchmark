@@ -24,7 +24,13 @@ extension Benchmark {
         workload: Benchmark.Workload<WorkloadState, WorkloadFailure>,
         probe: Benchmark.Probe<ProbeState, Observation, ProbeFailure>
     ) throws(Benchmark.Execution.Failure<WorkloadFailure, ProbeFailure>) -> Benchmark.Receipt<Observation> {
-        try run(plan: .init(plan), now: {}, elapsed: { _ in .zero }, workload: workload, probe: probe)
+        try run(
+            plan: .init(plan),
+            now: { () -> Never? in nil },
+            elapsed: { (_: Never) -> Duration in },
+            workload: workload,
+            probe: probe
+        )
     }
 
     public static func run<
@@ -62,7 +68,7 @@ extension Benchmark {
         ProbeFailure: Swift::Error
     >(
         plan: Benchmark.Plan.Bounded,
-        now: () -> Instant,
+        now: () -> Instant?,
         elapsed: (Instant) -> Duration,
         workload: Benchmark.Workload<WorkloadState, WorkloadFailure>,
         probe: Benchmark.Probe<ProbeState, Observation, ProbeFailure>
@@ -83,8 +89,8 @@ extension Benchmark {
             return try step(
                 batch: size,
                 workload: workload,
-                start: { () -> Result<Instant, ProbeFailure> in .success(now()) },
-                stop: { start in .success(elapsed(start)) },
+                start: { () -> Result<Instant?, ProbeFailure> in .success(now()) },
+                stop: { start in .success(start.map(elapsed) ?? .zero) },
                 cancel: { _ in }
             )
         }

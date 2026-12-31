@@ -28,7 +28,7 @@ extension Benchmark.Bound {
 extension Benchmark.Bound {
     func fill<Instant, Failure: Swift::Error>(
         least: Cardinal,
-        now: () -> Instant,
+        now: () -> Instant?,
         elapsed: (Instant) -> Duration,
         body: (Cardinal) throws(Failure) -> Void
     ) throws(Failure) -> Outcome {
@@ -36,7 +36,7 @@ extension Benchmark.Bound {
         var filled: Cardinal = 0
         while true {
             if filled >= count { return .init(count: filled, reached: .count) }
-            if let duration, filled >= least, elapsed(start) >= duration {
+            if let duration, let start, filled >= least, elapsed(start) >= duration {
                 return .init(count: filled, reached: .duration)
             }
             try body(filled)
