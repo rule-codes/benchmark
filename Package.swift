@@ -14,9 +14,14 @@ let package = Package(
     products: [
         .library(name: "Benchmark", targets: ["Benchmark"]),
         .library(name: "Benchmark Clock", targets: ["Benchmark Clock"]),
+        .library(name: "Benchmark Suite", targets: ["Benchmark Suite"]),
     ],
     traits: [
-        .trait(name: "Clock", description: "Benchmark Clock: benchmarks timed on a clock, over Clock and Formatter")
+        .trait(name: "Clock", description: "Benchmark Clock: benchmarks timed on a clock, over Clock and Formatter"),
+        .trait(
+            name: "Suite",
+            description: "Benchmark Suite: the tests that count the allocations and instructions of every public call of a module, over Source Swift. Takes swift-syntax."
+        ),
     ],
     dependencies: [
         .package(
@@ -37,6 +42,11 @@ let package = Package(
             branch: "main",
             traits: ["Time", "Number"]
         ),
+        .package(url: "https://github.com/rule-codes/ecma-48", branch: "main"),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
+        .package(url: "https://github.com/rule-codes/source", branch: "main", traits: ["SwiftSyntax"]),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
+        .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
     ],
     targets: [
         .target(
@@ -72,6 +82,28 @@ let package = Package(
                 .target(name: "Benchmark"),
             ],
             path: "Tests/Benchmark Clock Tests"
+        ),
+        .target(
+            name: "Benchmark Suite",
+            dependencies: [
+                .target(name: "Benchmark"),
+                .product(name: "ECMA 48", package: "ecma-48", condition: .when(traits: ["Suite"])),
+                .product(name: "Product Macro", package: "product", condition: .when(traits: ["Suite"])),
+                .product(name: "Source", package: "source", condition: .when(traits: ["Suite"])),
+                .product(name: "Source Swift", package: "source", condition: .when(traits: ["Suite"])),
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions", condition: .when(traits: ["Suite"])),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["Suite"])),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["Suite"])),
+            ]
+        ),
+        .testTarget(
+            name: "Benchmark Suite Tests",
+            dependencies: [
+                .target(name: "Benchmark"),
+                .target(name: "Benchmark Suite"),
+                .product(name: "Source", package: "source", condition: .when(traits: ["Suite"])),
+                .product(name: "Source Swift", package: "source", condition: .when(traits: ["Suite"])),
+            ]
         ),
     ],
     swiftLanguageModes: [.v6]

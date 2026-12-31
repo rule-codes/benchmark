@@ -11,6 +11,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.package(url: "https://github.com/rule-codes/benchmark", branch: "main")`
 - `.product(name: "Benchmark", package: "benchmark")`
 - `.product(name: "Benchmark Clock", package: "benchmark")`, which needs `traits: ["Clock"]` on the `.package` line
+- `.product(name: "Benchmark Suite", package: "benchmark")`, which needs `traits: ["Suite"]` on the `.package` line
 
 Module `Benchmark` here has the same name as the one of google/swift-benchmark; to use both, write:
 
@@ -24,10 +25,12 @@ Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; t
 
 - `Benchmark` (library)
 - `Benchmark Clock` (library)
+- `Benchmark Suite` (library)
 
 ## Traits
 
 - `Clock`
+- `Suite`
 
 ## Platforms
 
@@ -80,3 +83,19 @@ Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; t
 - `Benchmark.Clock.Condition` (enum)
 - `Benchmark.Clock.Observation` (struct)
 - `Benchmark.Clock.Resolution` (struct)
+
+### Benchmark_Suite
+
+- `Benchmark.Callgrind` (enum)
+- `Benchmark.Suite` (struct)
+- `Benchmark.Suite.Counter` (enum)
+- `Benchmark.Suite.Growth` (struct)
+- `Benchmark.Suite.Growth.Amounts` (struct)
+- `Benchmark.Suite.Marker` (enum)
+- `Benchmark.Suite.Outcome` (struct)
+- `Benchmark.Suite.Outline` (enum)
+- `Benchmark.Suite.Package` (enum)
+- `Benchmark.Suite.Package.Dependency` (struct)
+- `Benchmark.Suite.Package.Library` (struct)
+- `Benchmark.Suite.Platform` (enum)
+- `Benchmark.Suite.Records` (struct)
