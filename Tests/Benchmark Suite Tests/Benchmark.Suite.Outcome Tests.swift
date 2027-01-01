@@ -3,6 +3,7 @@
     import Source_Swift
     import Benchmark
     import Benchmark_Suite
+    import Path
     import Testing
 
     @Suite
@@ -14,7 +15,7 @@
             }
             """
 
-        static let file = "Kit Allocations.swift"
+        static let file: Path = "Kit Allocations.swift"
 
         static func placed() throws -> (suite: Benchmark.Suite, test: Swift.String, line: Swift.Int) {
             let plan = Source::Source.Swift.plan(Source::Source.Swift.declarations(in: source))

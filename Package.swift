@@ -43,6 +43,8 @@ let package = Package(
             traits: ["Time", "Number"]
         ),
         .package(url: "https://github.com/rule-codes/ecma-48", branch: "main"),
+        .package(url: "https://github.com/rule-codes/package", branch: "main"),
+        .package(url: "https://github.com/rule-codes/path", branch: "main"),
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
         .package(url: "https://github.com/rule-codes/source", branch: "main", traits: ["SwiftSyntax"]),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
@@ -88,6 +90,8 @@ let package = Package(
             dependencies: [
                 .target(name: "Benchmark"),
                 .product(name: "ECMA 48", package: "ecma-48", condition: .when(traits: ["Suite"])),
+                .product(name: "Package", package: "package", condition: .when(traits: ["Suite"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Suite"])),
                 .product(name: "Product Macro", package: "product", condition: .when(traits: ["Suite"])),
                 .product(name: "Source", package: "source", condition: .when(traits: ["Suite"])),
                 .product(name: "Source Swift", package: "source", condition: .when(traits: ["Suite"])),
@@ -101,6 +105,8 @@ let package = Package(
             dependencies: [
                 .target(name: "Benchmark"),
                 .target(name: "Benchmark Suite"),
+                .product(name: "Package", package: "package", condition: .when(traits: ["Suite"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["Suite"])),
                 .product(name: "Source", package: "source", condition: .when(traits: ["Suite"])),
                 .product(name: "Source Swift", package: "source", condition: .when(traits: ["Suite"])),
             ]

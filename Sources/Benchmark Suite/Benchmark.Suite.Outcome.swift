@@ -1,6 +1,7 @@
 #if Suite
     import ECMA_48
     public import Benchmark
+    public import Path
 
     extension Benchmark.Suite {
         public struct Outcome: Sendable, Hashable {
@@ -23,7 +24,7 @@
     }
 
     extension Benchmark.Suite.Outcome {
-        public static func build(_ output: Swift.String, file: Swift.String, suite: Benchmark.Suite) -> Self {
+        public static func build(_ output: Swift.String, file: Path, suite: Benchmark.Suite) -> Self {
             var outcome = Self()
             var expanded: Swift.Substring?
             for line in ECMA.`48`.Control.printable(output).split(separator: "\n") {
@@ -54,7 +55,7 @@
             line.contains("note: expanded code originates here") || line.contains("note: in expansion of macro ")
         }
 
-        public static func run(_ output: Swift.String, file: Swift.String, suite: Benchmark.Suite) -> Self {
+        public static func run(_ output: Swift.String, file: Path, suite: Benchmark.Suite) -> Self {
             var outcome = Self()
             var open: [Swift.String] = []
             for line in ECMA.`48`.Control.printable(output).split(separator: "\n") {
@@ -155,7 +156,7 @@
             return found.sorted()
         }
 
-        static func place(_ line: Swift.Substring, file: Swift.String) -> Swift.Int? {
+        static func place(_ line: Swift.Substring, file: Path) -> Swift.Int? {
             guard let range = line.firstRange(of: "\(file):") else { return nil }
             let digits = line[range.upperBound...].prefix { $0.isNumber }
             return Swift.Int(digits)

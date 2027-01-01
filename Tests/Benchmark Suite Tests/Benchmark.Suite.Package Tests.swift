@@ -1,6 +1,8 @@
 #if Suite
     import Benchmark
     import Benchmark_Suite
+    import Package
+    import Path
     import Testing
 
     @Suite
