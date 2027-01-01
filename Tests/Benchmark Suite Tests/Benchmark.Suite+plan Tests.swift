@@ -522,13 +522,20 @@
             let suite = Benchmark.Suite(module: "Kit", imports: [], plan: Source::Source.Swift.plan([]))
             #expect(suite.text.contains("static func record(_ call: Swift.String, expected: Swift.UInt, _ body: () async -> Swift.Void) {"))
             #expect(suite.text.contains("static func amounts(_ call: Swift.String, _ body: () async -> Swift.Void) -> Amounts {"))
-            #expect(suite.text.contains("return Self.amounts(call, { scheduled = Driver.run(isDeep: isDeep, body) }, idle: { _ = Driver.run(isDeep: isDeep) {} }, besides: { scheduled })"))
-            #expect(suite.text.contains("@inline(never)\n            static func run(isDeep: Swift.Bool, _ body: () async -> Swift.Void) -> Swift.UInt {"))
+            #expect(suite.text.contains("return Self.amounts(call, { scheduled = Driver.run(body) }, idle: { _ = Driver.run {} }, besides: { scheduled })"))
+            #expect(suite.text.contains("@inline(never)\n            static func run(_ body: () async -> Swift.Void) -> Swift.UInt {"))
             #expect(suite.text.contains("if isScheduling { scheduled += 1 }"))
             #expect(suite.text.contains("@_silgen_name(\"$ss11ExecutorJobV4kindAB4KindVvg\")"))
             #expect(!suite.text.contains("@_spi"))
             #expect(suite.text.contains("final class Driver: TaskExecutor, @unchecked Swift.Sendable {"))
             #expect(!suite.text.contains("import Synchronization"))
+        }
+
+        @Test
+        func `every async count starts on a task whose stack was made deep first`() {
+            let suite = Benchmark.Suite(module: "Kit", imports: [], plan: Source::Source.Swift.plan([]))
+            #expect(suite.text.contains("Task.detached(executorPreference: driver) {\n                        Allocations.deepen()\n                        await operation()"))
+            #expect(!suite.text.contains("isDeep"))
         }
 
         @Test

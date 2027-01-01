@@ -224,9 +224,9 @@
                         started.wait()
                     }
 
-                    /// The allocation calls and bytes of an async `body`, as `awaited(_:_:isDeep:)` counts its calls.
+                    /// The allocation calls and bytes of an async `body`, as `awaited(_:_:)` counts its calls.
                     static func amounts(_ call: Swift.String, _ body: () async -> Swift.Void) -> Amounts {
-                        Self.scheduled(call, body, isDeep: false)
+                        Self.scheduled(call, body)
                     }
 
                     /// Whether callgrind runs this process to count the instructions of the calls and not their allocations.
@@ -270,8 +270,9 @@
                     }
 
                     /// Counts an async `body` as `record(_:expected:_:)` counts a synchronous one: it runs to its end on
-                    /// the calling thread, and the count is past that of an empty async body run the same way and past the
-                    /// jobs the runtime made to schedule work on the driver, which it makes only because the body runs there.
+                    /// the calling thread, on a task whose stack was made deep first, and the count is past that of an empty
+                    /// async body run the same way and past the jobs the runtime made to schedule work on the driver, which it
+                    /// makes only because the body runs there.
                     static func record(_ call: Swift.String, expected: Swift.UInt, _ body: () async -> Swift.Void) {
                         Self.report(call, expected: expected, count: Self.awaited(call, body))
                     }
@@ -281,26 +282,21 @@
                     static func apart<Value>(_ make: () -> Value) -> Value { make() }
 
                     /// Counts an async `body` that forwards to `forwarded`, and expects no more than that call makes, counted
-                    /// the same way just before it, and `allowing` more. Both start on a task whose stack was made deep first: a call that starts
-                    /// deeper on a task's stack can need one more piece of it, which is no allocation of the call.
+                    /// the same way just before it, and `allowing` more.
                     static func record(_ call: Swift.String, within forwarded: () async -> Swift.Void, allowing: Swift.UInt = 0, _ body: () async -> Swift.Void) {
-                        let expected = Self.awaited(call, forwarded, isDeep: true) + allowing
-                        let count = Self.awaited(call, body, isDeep: true)
+                        let expected = Self.awaited(call, forwarded) + allowing
+                        let count = Self.awaited(call, body)
                         Self.report(call, expected: expected, count: count)
                     }
 
-                    private static func awaited(
-                        _ call: Swift.String,
-                        _ body: () async -> Swift.Void,
-                        isDeep: Swift.Bool = false
-                    ) -> Swift.UInt {
-                        Self.scheduled(call, body, isDeep: isDeep).calls
+                    private static func awaited(_ call: Swift.String, _ body: () async -> Swift.Void) -> Swift.UInt {
+                        Self.scheduled(call, body).calls
                     }
 
                     /// What an async `body` makes past an empty one, less the jobs the runtime made to schedule work on the driver.
-                    private static func scheduled(_ call: Swift.String, _ body: () async -> Swift.Void, isDeep: Swift.Bool) -> Amounts {
+                    private static func scheduled(_ call: Swift.String, _ body: () async -> Swift.Void) -> Amounts {
                         var scheduled: Swift.UInt = 0
-                        return Self.amounts(call, { scheduled = Driver.run(isDeep: isDeep, body) }, idle: { _ = Driver.run(isDeep: isDeep) {} }, besides: { scheduled })
+                        return Self.amounts(call, { scheduled = Driver.run(body) }, idle: { _ = Driver.run {} }, besides: { scheduled })
                     }
 
                     /// Takes and gives back \#(Self.room >> 20) MiB of the task's stack in one piece, which the task keeps for the
@@ -371,14 +367,16 @@
                             }
                         }
 
+                        /// The body starts on a stack made deep first: a call that starts deeper on a task's stack can need
+                        /// one more piece of it, which is no allocation of the call.
                         /// Not inlined, so an empty idle body takes the same path as a counted one.
                         @inline(never)
-                        static func run(isDeep: Swift.Bool, _ body: () async -> Swift.Void) -> Swift.UInt {
+                        static func run(_ body: () async -> Swift.Void) -> Swift.UInt {
                             withoutActuallyEscaping(body) { escapable in
                                 nonisolated(unsafe) let operation = escapable
                                 let driver = Driver()
                                 Task.detached(executorPreference: driver) {
-                                    if isDeep { \#(Self.name).deepen() }
+                                    \#(Self.name).deepen()
                                     await operation()
                                     driver.locked { driver.done = true }
                                 }
