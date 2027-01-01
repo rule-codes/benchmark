@@ -452,7 +452,7 @@
         }
 
         static func aliased(_ expression: Swift.String, _ aliases: [(alias: Swift.String, path: Swift.String)]) -> Swift.String {
-            aliases.reduce(expression) { Self.replacing($1.path, with: $1.alias, in: $0) }
+            aliases.reduce(expression) { $0.replacing($1.path, with: $1.alias) }
         }
 
         static func alias(of name: Swift.String) -> Swift.String { "Counted_\(name)" }
@@ -464,7 +464,7 @@
             return paths.reduce(text) { text, path in
                 guard let dot = path.lastIndex(of: ".") else { return text }
                 let selected = "\(path[...dot])\(module)::\(path[path.index(after: dot)...])"
-                return Self.replacing(path, with: selected, in: text) { before, after in
+                return text.replacing(path, with: selected) { before, after in
                     !isWord(before.last) && (before.last != "." || before.hasSuffix("Swift.")) && !isWord(after.first)
                 }
             }
