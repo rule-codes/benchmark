@@ -6,20 +6,36 @@
     import Testing
 
     private final class Stepping: _Concurrency.Clock, Sendable {
+        struct Instant: InstantProtocol {
+            let offset: Swift::Duration
+
+            func advanced(by duration: Swift::Duration) -> Self {
+                .init(offset: offset + duration)
+            }
+
+            func duration(to other: Self) -> Swift::Duration {
+                other.offset - offset
+            }
+
+            static func < (lhs: Self, rhs: Self) -> Bool {
+                lhs.offset < rhs.offset
+            }
+        }
+
         // SAFETY: a Mutex, not an actor: the clock reads this from a synchronous requirement; no atomic holds a time value.
-        private let current: Mutex<(instant: ContinuousClock.Instant, tick: Swift::Duration)>
+        private let current: Mutex<(instant: Instant, tick: Swift::Duration)>
 
         let minimumResolution: Swift::Duration
 
         private let drift: Swift::Duration
 
         init(minimumResolution: Swift::Duration = .zero, tick: Swift::Duration = .zero, drift: Swift::Duration = .zero) {
-            self.current = Mutex((ContinuousClock.now, tick))
+            self.current = Mutex((Instant(offset: .zero), tick))
             self.minimumResolution = minimumResolution
             self.drift = drift
         }
 
-        var now: ContinuousClock.Instant {
+        var now: Instant {
             current.withLock { state in
                 state.instant = state.instant.advanced(by: state.tick)
                 state.tick += drift
@@ -31,7 +47,7 @@
             current.withLock { $0.instant = $0.instant.advanced(by: duration) }
         }
 
-        func sleep(until deadline: ContinuousClock.Instant, tolerance: Swift::Duration?) async {}
+        func sleep(until deadline: Instant, tolerance: Swift::Duration?) async {}
     }
 
     extension Benchmark.Clock {
@@ -77,7 +93,7 @@
                     #expect(calibration.overhead == .nanoseconds(33))
                 }
 
-                @Test
+                @Test(.bug("https://github.com/rule-codes/Issues/issues/437"))
                 func `a continuous probe given no calibration takes its own`() throws {
                     let receipt = try Benchmark.run(
                         plan: Benchmark.Plan(warmup: 0, measurements: 1),
