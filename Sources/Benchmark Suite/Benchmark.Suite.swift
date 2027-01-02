@@ -144,11 +144,11 @@
                             _ = unsafe fclose(file)
                         }
                         let watch = DispatchWorkItem {
-                            Swift.print("\#(Self.Marker.stuck)\t\(name)\t\#(Self.patience(limit))\t\#(module)")
+                            Swift.print("\#(Self.Marker.stuck)\t\(name)\t\#(Self.patience(limit).components.seconds)\t\#(module)")
                             _ = fflush(nil)
                             _exit(1)
                         }
-                        DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(\#(Self.patience(limit))), execute: watch)
+                        DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(\#(Self.patience(limit).components.seconds)), execute: watch)
                         defer { watch.cancel() }
                         try await function()
                     }
@@ -496,6 +496,6 @@
 
         public static let executing = "COUNTED_INSTRUCTIONS"
 
-        public static func patience(_ limit: Swift.UInt16) -> Swift.Int { 2 * Swift.Int(limit) + 30 }
+        public static func patience(_ limit: Swift.UInt16) -> Swift.Duration { .seconds(2 * Swift.Int(limit) + 30) }
     }
 #endif

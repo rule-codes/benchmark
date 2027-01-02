@@ -106,7 +106,7 @@
             return lines.isEmpty ? all.filter { !$0.allSatisfy(\.isWhitespace) }.suffix(20).map { $0 } : lines
         }
 
-        public static func reasons(_ output: Swift.String, signal: Swift.Int?) -> [Swift.String] {
+        public static func reasons(_ output: Swift.String, signal: Swift.Int32?) -> [Swift.String] {
             if let signal { return ["the build was stopped by signal \(signal), as when memory runs out"] }
             return errors(output)
         }
