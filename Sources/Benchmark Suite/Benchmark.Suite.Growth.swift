@@ -1,5 +1,6 @@
 #if Suite
     public import Benchmark
+    public import Cardinal
 
     extension Benchmark.Suite {
         public struct Growth: Sendable, Hashable {
@@ -23,11 +24,11 @@
         public static func judged(
             together: Self,
             alone: [Self],
-            of inputs: Swift.Int
+            of inputs: Cardinal
         ) -> (small: Amounts, large: Amounts, product: (small: Amounts, large: Amounts)?)? {
             guard let joint = together.pair else { return nil }
             let single = alone.compactMap(\.pair)
-            guard inputs > 1, joint.large.isPastLinear(from: joint.small), single.count == inputs,
+            guard inputs > 1, joint.large.isPastLinear(from: joint.small), Cardinal(counting: single) == inputs,
                 let most = single.max(by: { Self.growth(of: $0) < Self.growth(of: $1) })
             else { return (joint.small, joint.large, nil) }
             if let past = single.first(where: { $0.large.isPastLinear(from: $0.small) }) { return (past.small, past.large, nil) }

@@ -63,9 +63,9 @@
 
         @Test
         func `the watch of a test waits twice the limit and half a minute`() {
-            #expect(Benchmark.Suite.patience(0) == 30)
-            #expect(Benchmark.Suite.patience(30) == 90)
-            #expect(Benchmark.Suite.patience(.max) == 131_100)
+            #expect(Benchmark.Suite.patience(0) == .seconds(30))
+            #expect(Benchmark.Suite.patience(30) == .seconds(90))
+            #expect(Benchmark.Suite.patience(.max) == .seconds(131_100))
         }
 
         @Test

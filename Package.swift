@@ -88,6 +88,7 @@ let package = Package(
         .target(
             name: "Benchmark Suite",
             dependencies: [
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Suite"])),
                 .target(name: "Benchmark"),
                 .product(name: "ECMA 48", package: "ecma-48", condition: .when(traits: ["Suite"])),
                 .product(name: "Package", package: "package", condition: .when(traits: ["Suite"])),
@@ -103,6 +104,7 @@ let package = Package(
         .testTarget(
             name: "Benchmark Suite Tests",
             dependencies: [
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["Suite"])),
                 .target(name: "Benchmark"),
                 .target(name: "Benchmark Suite"),
                 .product(name: "Package", package: "package", condition: .when(traits: ["Suite"])),
