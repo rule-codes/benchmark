@@ -33,7 +33,7 @@
         func `the counted module is imported unless another file does that`() {
             let plan = Source::Source.Swift.plan([])
             #expect(Benchmark.Suite(module: "Kit", imports: ["Low"], plan: plan).text.contains("    import Kit\n"))
-            let apart = Benchmark.Suite(module: "Kit", imports: ["Low"], plan: plan, isImported: false).text
+            let apart = Benchmark.Suite(module: "Kit", imports: ["Low"], plan: plan, importing: .omitted).text
             #expect(!apart.contains("    import Kit\n") && apart.contains("    import Low\n"))
         }
 
